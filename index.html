@@ -56,7 +56,13 @@ import {
 
 // ====== এখানে আপনার Firebase কনফিগ বসান (নিচের নির্দেশনা দেখুন) ======
 const FIREBASE_CONFIG = {
-  
+  apiKey: "AIzaSyD4gxlDEHdX4rZd3ZK8prSrmffEYd9YhgE",
+    authDomain: "trust-bd-bot.firebaseapp.com",
+    projectId: "trust-bd-bot",
+    storageBucket: "trust-bd-bot.firebasestorage.app",
+    messagingSenderId: "70079396229",
+    appId: "1:70079396229:web:4f1ab9bee311290502acec"
+  };
 // ======================================================================
 
 const app = document.getElementById('app');
@@ -200,21 +206,29 @@ async function renderRecipient(id){
   }
   app.innerHTML = `
     <h1>লোকেশন শেয়ারের অনুরোধ</h1>
-    <div class="notice">কেউ আপনার সাথে আপনার বর্তমান অবস্থান শেয়ার করার অনুরোধ পাঠিয়েছে। আপনি রাজি হলেই কেবল আপনার ফোন/ব্রাউজার অনুমতি চাইবে এবং অবস্থান শেয়ার হবে। রাজি না হলে কিছুই শেয়ার হবে না, এবং পরে যেকোনো সময় আপনি এটি বন্ধ করে দিতে পারবেন।</div>
-    <div class="card">
-      <button class="btn" id="shareBtn">আমি রাজি, আমার লোকেশন শেয়ার করুন</button>
-      <div class="muted center" id="status" style="margin-top:10px"></div>
+    <div class="notice">কেউ আপনার সাথে আপনার বর্তমান অবস্থান শেয়ার করার অনুরোধ পাঠিয়েছে। এখনই আপনার ফোন/ব্রাউজার আপনার কাছে লোকেশন অনুমতি চাইবে — "Allow" দিলেই শুধু শেয়ার হবে, "Block" দিলে কিছুই শেয়ার হবে না। পরে যেকোনো সময় আপনি এটি বন্ধ করে দিতে পারবেন।</div>
+    <div class="card center">
+      <div class="big" id="statusTitle">অনুমতির জন্য অপেক্ষা করা হচ্ছে…</div>
+      <div class="muted" id="status">আপনার স্ক্রিনে একটা পপ-আপ আসবে, সেখানে "Allow" চাপুন।</div>
+      <div class="row" id="retryRow" style="display:none">
+        <button class="btn" id="retryBtn">আবার চেষ্টা করুন</button>
+      </div>
     </div>
   `;
-  document.getElementById('shareBtn').onclick = ()=>{
+
+  function askLocation(){
+    const titleEl = document.getElementById('statusTitle');
     const statusEl = document.getElementById('status');
+    const retryRow = document.getElementById('retryRow');
+    retryRow.style.display = 'none';
     if(!('geolocation' in navigator)){
+      titleEl.textContent = 'সম্ভব হচ্ছে না';
       statusEl.textContent = 'এই ব্রাউজারে লোকেশন সুবিধা নেই।';
       return;
     }
-    statusEl.textContent = 'অনুমতির জন্য অপেক্ষা করা হচ্ছে…';
     navigator.geolocation.getCurrentPosition(async (pos)=>{
-      statusEl.textContent = 'শেয়ার করা হচ্ছে…';
+      titleEl.textContent = 'শেয়ার করা হচ্ছে…';
+      statusEl.textContent = '';
       try{
         await updateDoc(doc(db, 'requests', id), {
           status:'shared',
@@ -225,13 +239,20 @@ async function renderRecipient(id){
         });
         renderRecipient(id);
       }catch(e){
-        statusEl.textContent = 'শেয়ার করা যায়নি, আবার চেষ্টা করুন।';
+        titleEl.textContent = 'শেয়ার করা যায়নি';
+        statusEl.textContent = 'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।';
+        retryRow.style.display = 'flex';
         console.error(e);
       }
     }, (err)=>{
+      titleEl.textContent = 'শেয়ার হয়নি';
       statusEl.textContent = 'আপনি অনুমতি দেননি, তাই কিছু শেয়ার হয়নি।';
+      retryRow.style.display = 'flex';
     }, {enableHighAccuracy:true, timeout:10000});
-  };
+  }
+
+  document.getElementById('retryBtn').addEventListener('click', askLocation);
+  askLocation();
 }
 
 route();
