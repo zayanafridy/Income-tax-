@@ -1,106 +1,245 @@
 <!DOCTYPE html>
-<html lang="bn"><head><meta charset="utf-8">
-<title>টাস্কহাব</title>
-<meta name="claude:search" content="টাস্কহাব হলো একটি মাইক্রো-টাস্ক প্ল্যাটফর্মের ডেমো। ওয়ার্কার টাস্ক করে ওয়ালেটে ব্যালেন্স দেখে, অ্যাডমিন প্যানেল থেকে টাস্ক যোগ, অনুমোদন ও উত্তোলন ব্যবস্থাপনা করা যায়। ডিজাইন মোবাইল-ফার্স্ট, কমলা ও গাঢ় রঙের।">
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>নিরাপদ লোকেশন শেয়ার</title>
+<meta name="claude:search" content="সম্মতিভিত্তিক লোকেশন শেয়ারিং টুল। একজন লিংক তৈরি করে পাঠায়, অন্যজন লিংকে গিয়ে স্পষ্টভাবে রাজি হলে ব্রাউজারের নিজস্ব GPS পারমিশন চেয়ে তার বর্তমান অবস্থান শেয়ার করে। Find My Friends-এর মতো ছোট, স্বচ্ছ সংস্করণ।">
 <style>
-:root{--bg:#f4f5f9;--card:#fff;--tx:#111;--mu:#6b7280;--ac:#f26a1b;--ac2:#ff3d5a;--bd:#e5e7eb;--ok:#15803d;--okb:#dcfce7;--dk:#15110f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0f13;--card:#1a1c23;--tx:#f3f4f6;--mu:#9ca3af;--bd:#2a2d37;--okb:#12301d;--ok:#4ade80}}
-:root[data-theme="dark"]{--bg:#0e0f13;--card:#1a1c23;--tx:#f3f4f6;--mu:#9ca3af;--bd:#2a2d37;--okb:#12301d;--ok:#4ade80}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans Bengali","Hind Siliguri",sans-serif;padding-bottom:84px}
-.w{max-width:520px;margin:auto;padding:14px}
-.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.logo{background:#111;color:#fff;font-weight:800;border-radius:12px;padding:10px 12px}
-.top h1{font-size:20px;margin:0;flex:1}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:12px}
-.bal{background:linear-gradient(160deg,#5a3318,var(--dk) 55%);color:#fff;border:0}
-.bal .n{font-size:40px;font-weight:800;margin:6px 0}
-.bar{height:10px;background:#ffffff26;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
-.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--bd)}.row:first-child{border-top:0}
-.ic{width:42px;height:42px;border-radius:12px;background:#111;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
-.g{flex:1;min-width:0}.g b{display:block}.g small{color:var(--mu)}
-.pr{font-weight:800}
-button,.btn{font:inherit;border:0;border-radius:12px;padding:10px 14px;background:var(--ac);color:#fff;font-weight:700;cursor:pointer}
-button.l{background:var(--card);color:var(--tx);border:1px solid var(--bd)}button.d{background:#dc2626}
-button:disabled{opacity:.5}
-input,select{font:inherit;width:100%;padding:11px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);margin:4px 0 8px}
-label{font-size:13px;color:var(--mu)}
-.tag{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--bd)}.tag.ok{background:var(--okb);color:var(--ok)}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px))}
-nav button{background:none;color:var(--mu);font-size:12px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px}
-nav button.on{color:#fff;background:linear-gradient(var(--ac),var(--ac2))}
-nav span{font-size:20px}
-.seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1}
-.note{font-size:12px;color:var(--mu);text-align:center;margin-top:10px}
-</style></head><body>
-<div class="w" id="app"></div>
-<nav id="nav"></nav>
-<script>
-var KEY="taskhub_v1",S,tab="home",role="worker",adminOk=false,adminTab="tasks";
-var ADMIN_PASS="admin123"; // এখানে নিজের পাসওয়ার্ড বদলান
-var MIN=0.10, ICONS={follow:"👤",like:"❤️",sub:"▶️",join:"✈️",site:"🌐"}, TYPES={follow:"ফলো",like:"লাইক",sub:"সাবস্ক্রাইব",join:"জয়েন",site:"সাইট ভিজিট"};
-function seed(){return{tasks:[
-{id:1,type:"follow",title:"X ফলো",url:"https://x.com",reward:0.004,left:100},
-{id:2,type:"like",title:"Instagram লাইক",url:"https://instagram.com",reward:0.001,left:200},
-{id:3,type:"join",title:"Telegram চ্যানেল জয়েন",url:"https://t.me",reward:0.003,left:50}],
-subs:[],wd:[],bal:0,paid:0,earned:0,addr:"",next:10}}
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S)S=seed();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function m(x){return "$"+(+x).toFixed(4).replace(/0+$/,"").replace(/\.$/,".00").replace(/\.(\d)$/,".$10")}
-function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function T(id){return S.tasks.filter(function(t){return t.id==id})[0]}
-function done(tid){return S.subs.some(function(s){return s.tid==tid&&s.status!="rejected"})}
-
-function nav(){
- var items=role=="worker"?[["home","🏠","হোম"],["tasks","✅","টাস্ক"],["mine","📄","আমার টাস্ক"],["wallet","👛","ওয়ালেট"],["more","☰","আরও"]]:[["admin","🛠️","অ্যাডমিন"],["more","☰","আরও"]];
- document.getElementById("nav").innerHTML=items.map(function(i){return '<button class="'+(tab==i[0]?"on":"")+'" onclick="go(\''+i[0]+'\')"><span>'+i[1]+'</span>'+i[2]+'</button>'}).join("");
+:root{
+  --bg:#f3f5f8; --card:#ffffff; --text:#1a1d23; --muted:#6b7280;
+  --accent:#2563eb; --accent-text:#ffffff; --border:#e5e7eb; --good:#16a34a; --warn:#b45309;
+  color-scheme: light dark;
 }
-function go(t){tab=t;render()}
-function head(t){return '<div class="top"><div class="logo">TH</div><h1>'+t+'</h1></div>'}
-
-function render(){
- nav();var h="";
- if(role=="admin"&&tab!="more")tab="admin";
- if(tab=="home"){
-  var p=Math.min(100,S.bal/MIN*100);
-  h=head("টাস্কহাব")+'<div class="card bal"><small>ব্যালেন্স</small><div class="n">'+m(S.bal)+'</div><div class="bar"><i style="width:'+p+'%"></i></div><p style="margin:8px 0 12px">'+m(MIN)+' হলে উত্তোলন করতে পারবেন</p><button style="background:#fff;color:#111" onclick="go(\'tasks\')">টাস্ক খুঁজুন →</button></div><div class="card"><b>মোট আয়:</b> '+m(S.earned)+'<br><b>মোট পেমেন্ট:</b> '+m(S.paid)+'</div>';
- }else if(tab=="tasks"){
-  h=head("টাস্ক");var list=S.tasks.filter(function(t){return t.left>0}).sort(function(a,b){return b.reward-a.reward});
-  h+='<div class="card">'+(list.length?list.map(function(t){var d=done(t.id);return '<div class="row"><div class="ic">'+ICONS[t.type]+'</div><div class="g"><b>'+esc(t.title)+'</b><small>বাকি '+t.left+'টি</small></div><div class="pr">'+m(t.reward)+'</div><button '+(d?'disabled class="l"':'')+' onclick="doTask('+t.id+')">'+(d?'জমা':'শুরু')+'</button></div>'}).join(""):'<p>এখন কোনো টাস্ক নেই।</p>')+'</div>';
- }else if(tab=="mine"){
-  h=head("আমার টাস্ক");var ok=S.subs.filter(function(s){return s.status=="approved"}).length,pe=S.subs.filter(function(s){return s.status=="pending"}).length,rj=S.subs.filter(function(s){return s.status=="rejected"}).length;
-  h+='<div class="card">অনুমোদিত: <b>'+ok+'</b> · যাচাই চলছে: <b>'+pe+'</b> · প্রত্যাখ্যাত: <b>'+rj+'</b></div><div class="card">'+(S.subs.length?S.subs.slice().reverse().map(function(s){var t=T(s.tid)||{title:"মুছে ফেলা",type:"site",reward:0};return '<div class="row"><div class="ic">'+ICONS[t.type]+'</div><div class="g"><b>'+esc(t.title)+'</b></div><span class="tag '+(s.status=="approved"?"ok":"")+'">'+{pending:"যাচাই চলছে",approved:"পরিশোধিত",rejected:"প্রত্যাখ্যাত"}[s.status]+'</span></div>'}).join(""):'<p>এখনো কোনো টাস্ক জমা দেননি।</p>')+'</div>';
- }else if(tab=="wallet"){
-  h=head("ওয়ালেট")+'<div class="card bal"><small>ব্যালেন্স</small><div class="n">'+m(S.bal)+'</div><label style="color:#ccc">পেমেন্টের ঠিকানা (USDT TRC-20)</label><input id="addr" value="'+esc(S.addr)+'" placeholder="T..."><button onclick="wd()" style="background:#fff;color:#111">উত্তোলন করুন</button><p id="msg"></p></div><div class="card"><b>উত্তোলন ইতিহাস</b>'+(S.wd.length?S.wd.slice().reverse().map(function(w){return '<div class="row"><div class="g"><b>'+m(w.amt)+'</b><small>'+esc(w.addr.slice(0,8))+'…</small></div><span class="tag '+(w.status=="paid"?"ok":"")+'">'+(w.status=="paid"?"পরিশোধিত":"অপেক্ষায়")+'</span></div>'}).join(""):'<p>কিছু নেই।</p>')+'</div>';
- }else if(tab=="more"){
-  h=head("আরও")+'<div class="card"><label>মোড</label><div class="seg"><button class="'+(role=="worker"?"":"l")+'" onclick="setRole(\'worker\')">ওয়ার্কার</button><button class="'+(role=="admin"?"":"l")+'" onclick="setRole(\'admin\')">অ্যাডমিন</button></div><button class="l" onclick="reset()">ডেমো ডেটা রিসেট</button></div><p class="note">এটি একটি ডেমো। এখানকার ডলার আসল টাকা নয়।</p>';
- }else if(tab=="admin"){
-  if(!adminOk){h=head("অ্যাডমিন লগইন")+'<div class="card"><label>পাসওয়ার্ড</label><input id="pw" type="password"><button onclick="login()">প্রবেশ</button><p id="msg"></p></div>';}
-  else{
-   h=head("অ্যাডমিন প্যানেল")+'<div class="seg">'+[["tasks","টাস্ক"],["subs","জমা"],["wd","উত্তোলন"]].map(function(x){return '<button class="'+(adminTab==x[0]?"":"l")+'" onclick="adminTab=\''+x[0]+'\';render()">'+x[1]+'</button>'}).join("")+'</div>';
-   if(adminTab=="tasks"){
-    h+='<div class="card"><b>নতুন টাস্ক</b><label>ধরন</label><select id="nt">'+Object.keys(TYPES).map(function(k){return '<option value="'+k+'">'+TYPES[k]+'</option>'}).join("")+'</select><label>শিরোনাম</label><input id="ni" placeholder="যেমন: X ফলো"><label>লিংক</label><input id="nu" placeholder="https://..."><label>পুরস্কার ($)</label><input id="nr" type="number" step="0.001" value="0.004"><label>কতজন করতে পারবে</label><input id="nq" type="number" value="100"><button onclick="addTask()">টাস্ক যোগ করুন</button><p id="msg"></p></div><div class="card"><b>সব টাস্ক</b>'+S.tasks.map(function(t){return '<div class="row"><div class="ic">'+ICONS[t.type]+'</div><div class="g"><b>'+esc(t.title)+'</b><small>'+m(t.reward)+' · বাকি '+t.left+'</small></div><button class="d" onclick="delTask('+t.id+')">মুছুন</button></div>'}).join("")+'</div>';
-   }else if(adminTab=="subs"){
-    var P=S.subs.filter(function(s){return s.status=="pending"});
-    h+='<div class="card"><b>যাচাইয়ের অপেক্ষায় ('+P.length+')</b>'+(P.length?P.map(function(s){var t=T(s.tid)||{title:"?",reward:0};return '<div class="row"><div class="g"><b>'+esc(t.title)+'</b><small>'+m(t.reward)+'</small></div><button onclick="review('+s.id+',1)">✔</button><button class="d" onclick="review('+s.id+',0)">✖</button></div>'}).join(""):'<p>কিছু নেই।</p>')+'</div>';
-   }else{
-    var W=S.wd.filter(function(w){return w.status=="pending"});
-    h+='<div class="card"><b>উত্তোলনের অনুরোধ ('+W.length+')</b>'+(W.length?W.map(function(w){return '<div class="row"><div class="g"><b>'+m(w.amt)+'</b><small style="word-break:break-all">'+esc(w.addr)+'</small></div><button onclick="pay('+w.id+')">পরিশোধিত</button></div>'}).join(""):'<p>কিছু নেই।</p>')+'</div>';
-   }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1115; --card:#171a21; --text:#e9edf3; --muted:#9aa3b2;
+    --accent:#3b82f6; --accent-text:#ffffff; --border:#2a2f3a;
   }
- }
- document.getElementById("app").innerHTML=h;
 }
-function say(t){var e=document.getElementById("msg");if(e)e.textContent=t}
-function setRole(r){role=r;tab=r=="admin"?"admin":"home";render()}
-function login(){if(document.getElementById("pw").value===ADMIN_PASS){adminOk=true;render()}else say("ভুল পাসওয়ার্ড")}
-function doTask(id){var t=T(id);if(!t||done(id))return;window.open(t.url,"_blank","noopener");t.left--;S.subs.push({id:S.next++,tid:id,status:"pending"});save();render()}
-function wd(){var a=document.getElementById("addr").value.trim();S.addr=a;if(a.length<10)return say("সঠিক ঠিকানা দিন");if(S.bal<MIN)return say("ন্যূনতম "+m(MIN)+" লাগবে");S.wd.push({id:S.next++,amt:S.bal,addr:a,status:"pending"});S.bal=0;save();render()}
-function addTask(){var g=function(i){return document.getElementById(i).value.trim()};var r=parseFloat(g("nr")),q=parseInt(g("nq"),10);if(!g("ni")||!/^https:\/\//.test(g("nu"))||!(r>0)||!(q>0))return say("সব ঘর ঠিকভাবে পূরণ করুন (লিংক https:// দিয়ে)");S.tasks.push({id:S.next++,type:g("nt"),title:g("ni"),url:g("nu"),reward:r,left:q});save();render()}
-function delTask(id){S.tasks=S.tasks.filter(function(t){return t.id!=id});save();render()}
-function review(id,ok){var s=S.subs.filter(function(x){return x.id==id})[0],t=T(s.tid);s.status=ok?"approved":"rejected";if(ok&&t){S.bal+=t.reward;S.earned+=t.reward}else if(t){t.left++}save();render()}
-function pay(id){var w=S.wd.filter(function(x){return x.id==id})[0];w.status="paid";S.paid+=w.amt;save();render()}
-function reset(){S=seed();save();render()}
-render();
-</script></body></html>
+:root[data-theme="dark"]{
+  --bg:#0f1115; --card:#171a21; --text:#e9edf3; --muted:#9aa3b2;
+  --accent:#3b82f6; --accent-text:#ffffff; --border:#2a2f3a;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px}
+.btn{display:block;width:100%;text-align:center;background:var(--accent);color:var(--accent-text);
+  border:none;border-radius:10px;padding:14px;font-size:16px;font-weight:600;cursor:pointer}
+.btn.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.danger{background:transparent;color:#dc2626;border:1px solid #dc2626}
+.row{display:flex;gap:8px;margin-top:10px}
+.row .btn{margin:0}
+input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);
+  background:transparent;color:var(--text);font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;font-weight:600}
+.tag.pending{background:#fef3c7;color:#92400e}
+.tag.shared{background:#dcfce7;color:#166534}
+.muted{color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+.notice{font-size:13px;color:var(--muted);line-height:1.6;background:rgba(37,99,235,.08);
+  border-radius:10px;padding:12px;margin-bottom:16px}
+.req-item{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}
+.req-item:first-child{border-top:none;margin-top:0;padding-top:0}
+.center{text-align:center}
+.big{font-size:17px;font-weight:600;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="center muted" style="margin-top:40px">লোড হচ্ছে…</div></div>
+
+<script>
+let db = null;
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function myRequests(){
+  try { return JSON.parse(localStorage.getItem('myRequests')||'[]'); } catch(e){ return []; }
+}
+function saveMyRequests(list){
+  try { localStorage.setItem('myRequests', JSON.stringify(list)); } catch(e){}
+}
+function randId(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(6))).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function route(){
+  const h = location.hash.replace('#','');
+  if(h.startsWith('request-')) renderRecipient(h.slice('request-'.length));
+  else renderHome();
+}
+window.addEventListener('hashchange', route);
+
+async function ensureDb(){
+  if(db) return db;
+  try{ db = await claude.use('db'); }catch(e){ db = null; }
+  return db;
+}
+
+// ---------- HOME (sender) ----------
+async function renderHome(){
+  app.innerHTML = `
+    <h1>নিরাপদ লোকেশন শেয়ার</h1>
+    <div class="sub">সম্মতি ছাড়া কারো লোকেশন দেখা যায় না — এটা তার নিজের অনুমতি নিয়েই কাজ করে।</div>
+    <div class="notice">
+      যাকে লোকেশন জিজ্ঞাসা করতে চান, তাকে একটা লিংক পাঠান। সে লিংকে গেলে স্পষ্টভাবে দেখবে কে অনুরোধ করেছে, এবং তার ব্রাউজার/ফোন নিজে থেকেই তার কাছে লোকেশন অনুমতি চাইবে। সে রাজি হলেই কেবল আপনি তার অবস্থান দেখতে পাবেন। যেকোনো সময় সে শেয়ারিং বন্ধ করে দিতে পারবে।
+    </div>
+    <div class="card">
+      <button class="btn" id="createBtn">নতুন লোকেশন রিকোয়েস্ট তৈরি করুন</button>
+    </div>
+    <div id="listWrap"></div>
+  `;
+  document.getElementById('createBtn').onclick = createRequest;
+  renderMyList();
+}
+
+async function createRequest(){
+  const d = await ensureDb();
+  if(!d){ alert('এই মুহূর্তে সংযোগ পাওয়া যাচ্ছে না, একটু পর আবার চেষ্টা করুন।'); return; }
+  const id = randId();
+  try{
+    await d.doc('requests/'+id).set({status:'pending', createdAt: Date.now()});
+  }catch(e){
+    alert('রিকোয়েস্ট তৈরি করা যায়নি, আবার চেষ্টা করুন।');
+    return;
+  }
+  const list = myRequests();
+  list.unshift({id, createdAt: Date.now()});
+  saveMyRequests(list);
+  renderHome();
+}
+
+async function renderMyList(){
+  const wrap = document.getElementById('listWrap');
+  const list = myRequests();
+  if(!list.length){ wrap.innerHTML = '<div class="muted center">এখনও কোনো রিকোয়েস্ট তৈরি করা হয়নি।</div>'; return; }
+  wrap.innerHTML = '<div class="card"><div class="big">আমার পাঠানো রিকোয়েস্টসমূহ</div><div id="items"></div></div>';
+  const items = document.getElementById('items');
+  for(const r of list){
+    const el = document.createElement('div');
+    el.className = 'req-item';
+    el.id = 'item-'+r.id;
+    el.innerHTML = '<div class="muted">লোড হচ্ছে…</div>';
+    items.appendChild(el);
+    loadStatus(r.id);
+  }
+}
+
+async function loadStatus(id){
+  const el = document.getElementById('item-'+id);
+  if(!el) return;
+  const d = await ensureDb();
+  if(!d){ el.innerHTML = '<div class="muted">সংযোগ নেই</div>'; return; }
+  let snap;
+  try{ snap = await d.doc('requests/'+id).get(); }catch(e){ el.innerHTML = '<div class="muted">লোড করা যায়নি</div>'; return; }
+  if(!snap || !snap.exists){ el.innerHTML = '<div class="muted">এই রিকোয়েস্টটি মুছে ফেলা হয়েছে।</div>'; return; }
+  const data = snap.data();
+  const link = location.origin + location.pathname + '#request-' + id;
+  let html = '';
+  if(data.status === 'shared' && typeof data.lat === 'number'){
+    const when = data.sharedAt ? new Date(data.sharedAt).toLocaleString('bn-BD') : '';
+    const mapUrl = 'https://maps.google.com/?q=' + data.lat + ',' + data.lng;
+    html = `
+      <span class="tag shared">শেয়ার করা হয়েছে</span>
+      <div style="margin-top:8px">অবস্থান: ${data.lat.toFixed(5)}, ${data.lng.toFixed(5)}</div>
+      <div class="muted">শেয়ারের সময়: ${esc(when)}${data.accuracy ? ' · নির্ভুলতা ~' + Math.round(data.accuracy) + 'মি' : ''}</div>
+      <div class="row">
+        <a class="btn secondary" href="${mapUrl}" target="_blank" rel="noopener" style="text-decoration:none">ম্যাপে দেখুন</a>
+      </div>
+    `;
+  } else {
+    html = `
+      <span class="tag pending">অপেক্ষায়</span>
+      <div class="muted" style="margin-top:8px">এখনো তিনি লোকেশন শেয়ার করেননি। লিংকটি তাকে পাঠান:</div>
+      <input type="text" readonly value="${esc(link)}" onclick="this.select()">
+    `;
+  }
+  html += `<div class="row"><button class="btn danger" onclick="deleteRequest('${id}')">রিকোয়েস্ট মুছে ফেলুন</button></div>`;
+  el.innerHTML = html;
+}
+
+async function deleteRequest(id){
+  const d = await ensureDb();
+  if(d){ try{ await d.doc('requests/'+id).delete(); }catch(e){} }
+  saveMyRequests(myRequests().filter(r => r.id !== id));
+  renderHome();
+}
+window.deleteRequest = deleteRequest;
+
+// ---------- RECIPIENT ----------
+async function renderRecipient(id){
+  app.innerHTML = `<div class="center muted" style="margin-top:40px">লোড হচ্ছে…</div>`;
+  const d = await ensureDb();
+  if(!d){
+    app.innerHTML = `<div class="card center">এই মুহূর্তে সংযোগ পাওয়া যাচ্ছে না। একটু পর আবার চেষ্টা করুন।</div>`;
+    return;
+  }
+  let snap;
+  try{ snap = await d.doc('requests/'+id).get(); }catch(e){ snap = null; }
+  if(!snap || !snap.exists){
+    app.innerHTML = `<div class="card center">এই লিংকটি সঠিক নয়, অথবা মুছে ফেলা হয়েছে।</div>`;
+    return;
+  }
+  const data = snap.data();
+  if(data.status === 'shared'){
+    app.innerHTML = `
+      <h1>লোকেশন শেয়ার করা হয়েছে</h1>
+      <div class="card">
+        <div class="big">আপনি ইতিমধ্যে এই অনুরোধে আপনার লোকেশন শেয়ার করেছেন।</div>
+        <div class="muted">আপনি চাইলে যেকোনো সময় শেয়ারিং বন্ধ করে দিতে পারেন।</div>
+        <div class="row"><button class="btn danger" id="stopBtn">শেয়ারিং বন্ধ করুন</button></div>
+      </div>
+    `;
+    document.getElementById('stopBtn').onclick = async ()=>{
+      try{ await d.doc('requests/'+id).update({status:'pending', lat:null, lng:null, accuracy:null}); }catch(e){}
+      renderRecipient(id);
+    };
+    return;
+  }
+  app.innerHTML = `
+    <h1>লোকেশন শেয়ারের অনুরোধ</h1>
+    <div class="notice">কেউ আপনার সাথে আপনার বর্তমান অবস্থান শেয়ার করার অনুরোধ পাঠিয়েছে। আপনি রাজি হলেই কেবল আপনার ফোন/ব্রাউজার অনুমতি চাইবে এবং অবস্থান শেয়ার হবে। রাজি না হলে কিছুই শেয়ার হবে না, এবং পরে যেকোনো সময় আপনি এটি বন্ধ করে দিতে পারবেন।</div>
+    <div class="card">
+      <button class="btn" id="shareBtn">আমি রাজি, আমার লোকেশন শেয়ার করুন</button>
+      <div class="muted center" id="status" style="margin-top:10px"></div>
+    </div>
+  `;
+  document.getElementById('shareBtn').onclick = ()=>{
+    const statusEl = document.getElementById('status');
+    if(!('geolocation' in navigator)){
+      statusEl.textContent = 'এই ব্রাউজারে লোকেশন সুবিধা নেই।';
+      return;
+    }
+    statusEl.textContent = 'অনুমতির জন্য অপেক্ষা করা হচ্ছে…';
+    navigator.geolocation.getCurrentPosition(async (pos)=>{
+      statusEl.textContent = 'শেয়ার করা হচ্ছে…';
+      try{
+        await d.doc('requests/'+id).update({
+          status:'shared',
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          sharedAt: Date.now()
+        });
+        renderRecipient(id);
+      }catch(e){
+        statusEl.textContent = 'শেয়ার করা যায়নি, আবার চেষ্টা করুন।';
+      }
+    }, (err)=>{
+      statusEl.textContent = 'আপনি অনুমতি দেননি, তাই কিছু শেয়ার হয়নি।';
+    }, {enableHighAccuracy:true, timeout:10000});
+  };
+}
+
+route();
+</script>
+</body>
+</html>
