@@ -2,32 +2,19 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>নিরাপদ লোকেশন শেয়ার</title>
-<meta name="claude:search" content="সম্মতিভিত্তিক লোকেশন শেয়ারিং টুল। একজন লিংক তৈরি করে পাঠায়, অন্যজন লিংকে গিয়ে স্পষ্টভাবে রাজি হলে ব্রাউজারের নিজস্ব GPS পারমিশন চেয়ে তার বর্তমান অবস্থান শেয়ার করে। Find My Friends-এর মতো ছোট, স্বচ্ছ সংস্করণ।">
 <style>
 :root{
   --bg:#f3f5f8; --card:#ffffff; --text:#1a1d23; --muted:#6b7280;
-  --accent:#2563eb; --accent-text:#ffffff; --border:#e5e7eb; --good:#16a34a; --warn:#b45309;
+  --accent:#2563eb; --accent-text:#ffffff; --border:#e5e7eb;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0f1115; --card:#171a21; --text:#e9edf3; --muted:#9aa3b2;
-    --accent:#3b82f6; --accent-text:#ffffff; --border:#2a2f3a;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0f1115; --card:#171a21; --text:#e9edf3; --muted:#9aa3b2;
-  --accent:#3b82f6; --accent-text:#ffffff; --border:#2a2f3a;
+  :root{ --bg:#0f1115; --card:#171a21; --text:#e9edf3; --muted:#9aa3b2; --accent:#3b82f6; --border:#2a2f3a; }
 }
 *{box-sizing:border-box}
-html,body{height:100%}
-body{
-  margin:0; background:var(--bg); color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
-}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
 .wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:20px;margin:4px 0 2px}
 .sub{color:var(--muted);font-size:14px;margin-bottom:18px}
@@ -51,15 +38,44 @@ a{color:var(--accent)}
 .req-item:first-child{border-top:none;margin-top:0;padding-top:0}
 .center{text-align:center}
 .big{font-size:17px;font-weight:600;margin-bottom:6px}
+.err{color:#dc2626;font-size:13px;text-align:center;margin-top:30px;padding:0 16px}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"><div class="center muted" style="margin-top:40px">লোড হচ্ছে…</div></div>
 
-<script>
-let db = null;
+<!-- ===================================================================
+  সেটআপ নির্দেশনা (নিচে দেখুন, ফাইলের একদম শেষে বিস্তারিত ধাপ আছে)
+  এই নিচের FIREBASE_CONFIG-এ আপনার নিজের Firebase প্রজেক্টের কনফিগ বসান।
+=================================================================== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// ====== এখানে আপনার Firebase কনফিগ বসান (নিচের নির্দেশনা দেখুন) ======
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD4gxlDEHdX4rZd3ZK8prSrmffEYd9YhgE",
+    authDomain: "trust-bd-bot.firebaseapp.com",
+    projectId: "trust-bd-bot",
+    storageBucket: "trust-bd-bot.firebasestorage.app",
+    messagingSenderId: "70079396229",
+    appId: "1:70079396229:web:4f1ab9bee311290502acec"
+  };
+// ======================================================================
+
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let db;
+try{
+  const fbApp = initializeApp(FIREBASE_CONFIG);
+  db = getFirestore(fbApp);
+}catch(e){
+  app.innerHTML = `<div class="err">Firebase কনফিগার করা হয়নি। ফাইলের নিচে দেওয়া নির্দেশনা অনুযায়ী FIREBASE_CONFIG বসান।</div>`;
+  throw e;
+}
 
 function myRequests(){
   try { return JSON.parse(localStorage.getItem('myRequests')||'[]'); } catch(e){ return []; }
@@ -78,13 +94,7 @@ function route(){
 }
 window.addEventListener('hashchange', route);
 
-async function ensureDb(){
-  if(db) return db;
-  try{ db = await claude.use('db'); }catch(e){ db = null; }
-  return db;
-}
-
-// ---------- HOME (sender) ----------
+// ---------- HOME (অনুরোধকারী) ----------
 async function renderHome(){
   app.innerHTML = `
     <h1>নিরাপদ লোকেশন শেয়ার</h1>
@@ -102,13 +112,12 @@ async function renderHome(){
 }
 
 async function createRequest(){
-  const d = await ensureDb();
-  if(!d){ alert('এই মুহূর্তে সংযোগ পাওয়া যাচ্ছে না, একটু পর আবার চেষ্টা করুন।'); return; }
   const id = randId();
   try{
-    await d.doc('requests/'+id).set({status:'pending', createdAt: Date.now()});
+    await setDoc(doc(db, 'requests', id), {status:'pending', createdAt: Date.now()});
   }catch(e){
-    alert('রিকোয়েস্ট তৈরি করা যায়নি, আবার চেষ্টা করুন।');
+    alert('রিকোয়েস্ট তৈরি করা যায়নি। Firebase কনফিগ ও সিকিউরিটি রুলস ঠিক আছে কিনা দেখুন।');
+    console.error(e);
     return;
   }
   const list = myRequests();
@@ -136,11 +145,9 @@ async function renderMyList(){
 async function loadStatus(id){
   const el = document.getElementById('item-'+id);
   if(!el) return;
-  const d = await ensureDb();
-  if(!d){ el.innerHTML = '<div class="muted">সংযোগ নেই</div>'; return; }
   let snap;
-  try{ snap = await d.doc('requests/'+id).get(); }catch(e){ el.innerHTML = '<div class="muted">লোড করা যায়নি</div>'; return; }
-  if(!snap || !snap.exists){ el.innerHTML = '<div class="muted">এই রিকোয়েস্টটি মুছে ফেলা হয়েছে।</div>'; return; }
+  try{ snap = await getDoc(doc(db, 'requests', id)); }catch(e){ el.innerHTML = '<div class="muted">লোড করা যায়নি</div>'; return; }
+  if(!snap.exists()){ el.innerHTML = '<div class="muted">এই রিকোয়েস্টটি মুছে ফেলা হয়েছে।</div>'; return; }
   const data = snap.data();
   const link = location.origin + location.pathname + '#request-' + id;
   let html = '';
@@ -166,25 +173,18 @@ async function loadStatus(id){
   el.innerHTML = html;
 }
 
-async function deleteRequest(id){
-  const d = await ensureDb();
-  if(d){ try{ await d.doc('requests/'+id).delete(); }catch(e){} }
+window.deleteRequest = async function(id){
+  try{ await deleteDoc(doc(db, 'requests', id)); }catch(e){}
   saveMyRequests(myRequests().filter(r => r.id !== id));
   renderHome();
-}
-window.deleteRequest = deleteRequest;
+};
 
-// ---------- RECIPIENT ----------
+// ---------- RECIPIENT (যাকে অনুরোধ পাঠানো হয়েছে) ----------
 async function renderRecipient(id){
   app.innerHTML = `<div class="center muted" style="margin-top:40px">লোড হচ্ছে…</div>`;
-  const d = await ensureDb();
-  if(!d){
-    app.innerHTML = `<div class="card center">এই মুহূর্তে সংযোগ পাওয়া যাচ্ছে না। একটু পর আবার চেষ্টা করুন।</div>`;
-    return;
-  }
   let snap;
-  try{ snap = await d.doc('requests/'+id).get(); }catch(e){ snap = null; }
-  if(!snap || !snap.exists){
+  try{ snap = await getDoc(doc(db, 'requests', id)); }catch(e){ snap = null; }
+  if(!snap || !snap.exists()){
     app.innerHTML = `<div class="card center">এই লিংকটি সঠিক নয়, অথবা মুছে ফেলা হয়েছে।</div>`;
     return;
   }
@@ -199,7 +199,7 @@ async function renderRecipient(id){
       </div>
     `;
     document.getElementById('stopBtn').onclick = async ()=>{
-      try{ await d.doc('requests/'+id).update({status:'pending', lat:null, lng:null, accuracy:null}); }catch(e){}
+      try{ await updateDoc(doc(db, 'requests', id), {status:'pending', lat:null, lng:null, accuracy:null}); }catch(e){}
       renderRecipient(id);
     };
     return;
@@ -222,7 +222,7 @@ async function renderRecipient(id){
     navigator.geolocation.getCurrentPosition(async (pos)=>{
       statusEl.textContent = 'শেয়ার করা হচ্ছে…';
       try{
-        await d.doc('requests/'+id).update({
+        await updateDoc(doc(db, 'requests', id), {
           status:'shared',
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
@@ -232,6 +232,7 @@ async function renderRecipient(id){
         renderRecipient(id);
       }catch(e){
         statusEl.textContent = 'শেয়ার করা যায়নি, আবার চেষ্টা করুন।';
+        console.error(e);
       }
     }, (err)=>{
       statusEl.textContent = 'আপনি অনুমতি দেননি, তাই কিছু শেয়ার হয়নি।';
